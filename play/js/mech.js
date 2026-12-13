@@ -187,11 +187,11 @@ function updateTurrets(dt) {
     if (!tgt) { t.aim += Math.sin(G.t * 0.7 + t.x) * dt * 0.6; t.seen = 0; continue; }
     t.seen = (t.seen || 0) + dt;
     const want = Math.atan2(tgt.cy - 20 - t.py, tgt.cx - t.x);
-    t.aim += clamp(angDiff(t.aim, want), -2.4 * dt, 2.4 * dt);
+    t.aim += clamp(angDiff(t.aim, want), -1.3 * dt, 1.3 * dt);
     if (t.seen > 0.6 && Math.abs(angDiff(t.aim, want)) < 0.12 && t.cd <= 0) {
       if (t.burst <= 0) t.burst = 6;
       const mx = t.x + Math.cos(t.aim) * 10, my = t.py + Math.sin(t.aim) * 10;
-      hitscan(mx, my, t.aim + rnd(-0.05, 0.05), 360, t, 5 * (1 + 0.04 * G.n), '#ff8060');
+      hitscan(mx, my, t.aim + rnd(-0.7, 0.7), 360, t, 5 * (1 + 0.04 * G.n), '#ff8060');
       G.fx.push({ t: 'flash', x: mx, y: my, life: 0.045, max: 0.045, s: 3 }); sfx.shot('smg', true);
       t.burst--; t.cd = t.burst > 0 ? 0.09 : 1.3; t.recoil = 2;
     }
