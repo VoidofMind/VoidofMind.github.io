@@ -42,9 +42,10 @@
 </div>
 <script>
 const builds = {
-  win:   {name:"Windows", file:"HELL.zip", size:"", steps:["Right-click <code>HELL.zip</code> and choose <b>Extract All</b>","Open the extracted folder and run the game"]},
+  win:   {name:"Windows", file:"HELL-windows-x64.zip", size:"", steps:["Right-click <code>HELL-windows-x64.zip</code> and choose <b>Extract All</b>","Open the extracted folder and run the game"]},
   linux: {name:"Linux x64", file:"HELL-linux-x64.tar.gz", size:"", steps:["Run <code>tar -xzf HELL-linux-x64.tar.gz</code>","Run the game file (if needed, <code>chmod +x</code> it first)"]}
 };
+const BASE = "https://github.com/VoidofMind/VoidofMind.github.io/releases/download/1.0/";
 const $ = id => document.getElementById(id);
 let step = 0, pick = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? "linux" : "win";
 
@@ -57,7 +58,7 @@ function render() {
       `<label><input type="radio" name="os" value="${id}" ${id === pick ? "checked" : ""}>${g.name}<span id="s-${id}">${g.size || g.file}</span></label>`).join("");
     document.querySelectorAll("input[name=os]").forEach(r => r.onchange = () => pick = r.value);
   } else {
-    $("page").innerHTML = `<h1>Your download is starting</h1><p>If nothing happens, <a href="/releases/${b.file}" download>download ${b.file}</a>.</p><p>When it finishes:</p><ol>${b.steps.map(s => `<li>${s}</li>`).join("")}</ol>`;
+    $("page").innerHTML = `<h1>Your download is starting</h1><p>If nothing happens, <a href="${BASE}${b.file}" download>download ${b.file}</a>.</p><p>When it finishes:</p><ol>${b.steps.map(s => `<li>${s}</li>`).join("")}</ol>`;
   }
   $("back").disabled = step === 0;
   $("next").textContent = step === 0 ? "Next >" : step === 1 ? "Download" : "Finish";
@@ -67,7 +68,7 @@ function render() {
 $("next").onclick = () => {
   if (step === 1) {
     const a = document.createElement("a");
-    a.href = "/releases/" + builds[pick].file; a.download = "";
+    a.href = BASE + builds[pick].file; a.download = "";
     document.body.appendChild(a); a.click(); a.remove();
   }
   step = (step + 1) % 3; render();
@@ -75,17 +76,16 @@ $("next").onclick = () => {
 $("back").onclick = () => { step--; render(); };
 $("cancel").onclick = () => { step = 0; render(); };
 
-// Real file sizes from the server, when it reports them
-Object.entries(builds).forEach(async ([id, g]) => {
-  try {
-    const r = await fetch("/releases/" + g.file, {method:"HEAD"});
-    const n = Number(r.headers.get("content-length"));
-    if (r.ok && n) {
-      g.size = g.file + " - " + (n >= 1e9 ? (n/1e9).toFixed(2) + " GB" : (n/1e6).toFixed(1) + " MB");
-      const el = $("s-" + id); if (el) el.textContent = g.size;
-    }
-  } catch (e) {}
-});
+// Real file sizes from the GitHub API (release downloads block cross-site HEAD requests)
+fetch("https://api.github.com/repos/VoidofMind/VoidofMind.github.io/releases/tags/1.0")
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(rel => Object.entries(builds).forEach(([id, g]) => {
+    const asset = rel.assets.find(x => x.name === g.file);
+    if (!asset) return;
+    g.size = g.file + " - " + (asset.size >= 1e9 ? (asset.size/1e9).toFixed(2) + " GB" : (asset.size/1e6).toFixed(1) + " MB");
+    const el = $("s-" + id); if (el) el.textContent = g.size;
+  }))
+  .catch(() => {});
 render();
 </script>
 </body>
