@@ -42,11 +42,22 @@
   </div>
 </div>
 <script>
-const builds = {
-  win:   {name:"Windows", file:"HELL-windows-x64.zip", size:"", steps:["Right-click <code>HELL-windows-x64.zip</code> and choose <b>Extract All</b>","Open the extracted folder and run the game"]},
-  linux: {name:"Linux x64", file:"HELL-linux-x64.tar.gz", size:"", steps:["Run <code>tar -xzf HELL-linux-x64.tar.gz</code>","Run the game file (if needed, <code>chmod +x</code> it first)"]}
+// ===== RELEASE SETTINGS: change these to swap releases =====
+const RELEASE = {
+  repo:    "VoidofMind/VoidofMind.github.io",
+  tag:     "latest",                      // "latest", or pin one such as "1.0"
+  windows: "HELL-windows-x64.zip",        // asset names, exactly as uploaded
+  linux:   "HELL-linux-x64.tar.gz"
 };
-const BASE = "https://github.com/VoidofMind/VoidofMind.github.io/releases/download/1.0/";
+// ===========================================================
+
+const path = RELEASE.tag === "latest" ? "latest/download/" : "download/" + RELEASE.tag + "/";
+const BASE = "https://github.com/" + RELEASE.repo + "/releases/" + path;
+const API = "https://api.github.com/repos/" + RELEASE.repo + "/releases/" + (RELEASE.tag === "latest" ? "latest" : "tags/" + RELEASE.tag);
+const builds = {
+  win:   {name:"Windows", file:RELEASE.windows, size:"", steps:[`Right-click <code>${RELEASE.windows}</code> and choose <b>Extract All</b>`,"Open the extracted folder and run the game"]},
+  linux: {name:"Linux x64", file:RELEASE.linux, size:"", steps:[`Run <code>tar -xzf ${RELEASE.linux}</code>`,"Run the game file (if needed, <code>chmod +x</code> it first)"]}
+};
 const $ = id => document.getElementById(id);
 let step = 0, pick = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? "linux" : "win";
 
@@ -78,7 +89,7 @@ $("back").onclick = () => { step--; render(); };
 $("cancel").onclick = () => { step = 0; render(); };
 
 // Real file sizes from the GitHub API (release downloads block cross-site HEAD requests)
-fetch("https://api.github.com/repos/VoidofMind/VoidofMind.github.io/releases/tags/1.0")
+fetch(API)
   .then(r => r.ok ? r.json() : Promise.reject())
   .then(rel => Object.entries(builds).forEach(([id, g]) => {
     const asset = rel.assets.find(x => x.name === g.file);
